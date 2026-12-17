@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTMC lab - Fault-tolerant systems</title>
+<meta name="claude:search" content="Interactive teaching lab for continuous-time Markov chains in a fault-tolerant systems course. Pick one of nine redundancy examples (active, cold and warm standby, hybrid), move sliders for failure rate, repair rate, coverage and standby failure rate, and watch the state diagram, generator matrix Q, reliability, availability and MTTF update. Persian explanations on a deep navy page, with a strategy comparison and a custom Q matrix solver.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&family=Vazirmatn:wght@300;400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--panel:#0f2f52;--line:#24496f;--ink:#ffffff;--soft:#b9cbe0;--sky:#8fd3ff;--pink:#ff5c8a;--up:#12395f;--down:#4a1f3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Vazirmatn","Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.en,.ltr{direction:ltr;text-align:left;font-family:"Hanken Grotesk","Vazirmatn",system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+a{color:var(--sky)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+.katex{direction:ltr;unicode-bidi:isolate}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 32px;padding-block:28px 18px}
+h1{font-weight:300;font-size:clamp(30px,4.4vw,48px);line-height:1.1;margin:0}
+header p{margin:8px 0 0;color:var(--soft);max-width:62ch}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink)}
+nav a[aria-current=page]{background:var(--sky);color:var(--bg);border-color:var(--sky);font-weight:600}
+</style>
+<header><div class="wrap">
+  <div>
+    <h1>آزمایشگاه زنجیره‌های مارکوف زمان-پیوسته</h1>
+    <p>درس سیستم‌های تحمل‌پذیر خطا — فصل ۱. پارامترها را تغییر دهید و اثر آن را بر ماتریس $\mathbf{Q}$، قابلیت اطمینان، دسترس‌پذیری و MTTF ببینید.</p>
+  </div>
+  <nav>
+    <a href="#ex1" id="nav-ex">مثال‌ها</a>
+    <a href="#compare" id="nav-compare">مقایسه‌ی راهبردها</a>
+    <a href="#custom" id="nav-custom">ماتریس دلخواه</a>
+    <a href="https://github.com/esshaghi/fault-tolerant-systems" class="en">GitHub</a>
+  </nav>
+</div></header>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:10px 22px;padding-block:18px}
+.grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.grp b{font-weight:400;color:var(--soft);font-size:14px;margin-inline-end:4px}
+.chip{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;direction:ltr;font-family:"Hanken Grotesk",sans-serif;font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--pink);background:var(--pink);color:#fff;font-weight:600}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start;padding-bottom:24px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.ttl{font-size:26px;font-weight:600;line-height:1.2;margin:0 0 6px}
+.prob{color:var(--soft);font-size:15px;margin:0 0 12px}
+.fa{margin:0 0 18px}
+.ctl{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 7em;align-items:center;gap:10px;direction:ltr}
+.row label{font-size:15px}
+.row output{font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+.row small{grid-column:2/4;color:var(--soft);font-size:13px;margin-top:-8px}
+@media(max-width:600px){.row{grid-template-columns:4.8em minmax(0,1fr) 5.4em}.diag{min-height:0}}
+input[type=range]{width:100%;accent-color:var(--pink);height:32px}
+input[type=number],textarea,input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;width:100%}
+.diag{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:260px;display:flex;align-items:center}
+.diag>.dg{flex:1}
+.diag svg{display:block;width:100%;height:auto;direction:ltr}
+.diag text{direction:ltr;unicode-bidi:embed}
+.dg{position:relative}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:clamp(11px,2.6vw,16px);white-space:nowrap;padding:0 4px;border-radius:4px;background:var(--panel);direction:ltr}
+.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--soft);font-size:13px;margin-top:6px;direction:ltr}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+</style>
+<main id="view-ex" class="wrap">
+  <div class="chips" id="chips"></div>
+  <section class="hero">
+    <div>
+      <h2 class="ttl en" id="ex-title"></h2>
+      <p class="prob en" id="ex-problem"></p>
+      <p class="fa" id="ex-fa"></p>
+      <div class="ctl" id="ex-ctl"></div>
+    </div>
+    <div>
+      <div class="diag" id="ex-diag"></div>
+      <div class="legend"><span><i style="background:var(--up);border:2px solid var(--sky)"></i>up state</span><span><i style="background:var(--down);border:2px solid var(--pink)"></i>down state</span><span style="color:var(--sky)">— repair</span><span>— failure</span></div>
+    </div>
+  </section>
+
+  <style>
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:26px}
+  .kpi{background:var(--bg);padding:16px 18px}
+  .kpi .v{font-family:"Hanken Grotesk",sans-serif;font-size:30px;font-weight:300;direction:ltr;text-align:right;font-variant-numeric:tabular-nums;line-height:1.2}
+  .kpi .v.pk{color:var(--pink)}
+  .kpi .k{font-size:14px;color:var(--soft)}
+  .plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px;margin-bottom:26px}
+  .plot{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 6px 4px}
+  .plot h3,.mx h3{font-size:15px;font-weight:600;margin:4px 12px 0}
+  .pl{height:300px;direction:ltr}
+  .mxs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px;padding-bottom:40px}
+  .mx{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .mx .scroll{direction:ltr;padding:10px 0}
+  table.q{border-collapse:collapse;font-family:"Hanken Grotesk",sans-serif;font-size:14px;font-variant-numeric:tabular-nums}
+  table.q th,table.q td{padding:5px 10px;text-align:right;border-bottom:1px solid var(--line)}
+  table.q th{color:var(--soft);font-weight:400}
+  .form{direction:ltr;padding:6px 0}
+  .form .katex-display{margin:8px 0;text-align:left}
+  </style>
+  <section class="kpis" id="ex-kpis"></section>
+  <section class="plots">
+    <div class="plot"><h3 id="p1-title"></h3><div class="pl" id="p1"></div></div>
+    <div class="plot"><h3>احتمال حالت‌ها $p_i(t)$</h3><div class="pl" id="p2"></div></div>
+    <div class="plot" id="p3-box"><h3>قابلیت اطمینان: زمان تا اولین خرابی</h3><div class="pl" id="p3"></div></div>
+  </section>
+  <section class="mxs">
+    <div class="mx"><h3>ماتریس نرخ گذار (نمادین)</h3><div class="scroll" id="q-sym"></div></div>
+    <div class="mx"><h3>ماتریس نرخ گذار (عددی، بر ساعت)</h3><div class="scroll" id="q-num"></div></div>
+    <div class="mx"><h3>پاسخ‌های بسته</h3><div class="form scroll" id="closed"></div></div>
+  </section>
+</main>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px;padding-block:24px 40px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:10px;margin-top:16px;direction:ltr}
+.bar{display:grid;grid-template-columns:13em minmax(0,1fr);gap:10px;align-items:center;font-family:"Hanken Grotesk",sans-serif;font-size:14px}
+.bar .t{height:26px;border-radius:0 4px 4px 0;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#0a2540;font-weight:600;font-size:13px}
+.note{color:var(--soft);font-size:14px}
+</style>
+<main id="view-compare" class="wrap" hidden>
+  <section class="two">
+    <div>
+      <h2 class="ttl">مقایسه‌ی راهبردهای بدون تعمیر</h2>
+      <p class="fa">همه‌ی راهبردها با نرخ خرابی یکسان $\lambda$ برای هر واحد فعال مقایسه می‌شوند. پوشش $c$ فقط بر راهبردهای دارای سوئیچ اثر دارد و $\lambda_s/\lambda$ میزان «گرم بودن» یدک را تعیین می‌کند.</p>
+      <div class="ctl" id="cmp-ctl"></div>
+      <div class="bars" id="cmp-bars"></div>
+    </div>
+    <div class="plot"><h3>قابلیت اطمینان $R(t)$</h3><div class="pl" id="cmp-plot" style="height:460px"></div></div>
+  </section>
+</main>
+
+<main id="view-custom" class="wrap" hidden>
+  <section class="two">
+    <div>
+      <h2 class="ttl">حل‌کننده‌ی CTMC دلخواه</h2>
+      <p class="fa">هر سطر ماتریس $\mathbf{Q}$ را در یک خط و عناصر را با کاما جدا کنید. جمع هر سطر باید صفر باشد. حالت‌ها از ۰ شماره‌گذاری می‌شوند و سیستم از حالت ۰ شروع می‌کند. مقدار پیش‌فرض، همان مثال ۴ است.</p>
+      <div class="ctl ltr">
+        <label for="cq">Q (rows)</label>
+        <textarea id="cq" rows="5">-0.002, 0.002, 0
+0.1, -0.101, 0.001
+0, 0.1, -0.1</textarea>
+        <label for="cup">Up states (comma separated)</label>
+        <input type="text" id="cup" value="0, 1">
+        <label for="ct">t_max [h]</label>
+        <input type="number" id="ct" value="100" min="1">
+        <p class="note" id="cerr" style="color:var(--pink);margin:0"></p>
+      </div>
+    </div>
+    <div>
+      <div class="diag" id="c-diag"></div>
+      <section class="kpis" id="c-kpis" style="margin-top:18px"></section>
+      <div class="plot"><h3>احتمال حالت‌ها و احتمال سالم بودن سیستم</h3><div class="pl" id="c-plot"></div></div>
+    </div>
+  </section>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+footer .wrap{padding-block:18px 28px}
+</style>
+<footer><div class="wrap">
+  مقادیر پیش‌فرض: $\lambda=10^{-3}\,\mathrm{h^{-1}}$، $\mu=0.1\,\mathrm{h^{-1}}$، $c=0.95$، $\lambda_s=2\times10^{-4}\,\mathrm{h^{-1}}$. حل عددی با $\mathbf{p}(t)=\mathbf{p}(0)e^{\mathbf{Q}t}$ در مرورگر انجام می‌شود. درسنامه و مثال‌های حل‌شده در <a href="https://github.com/esshaghi/fault-tolerant-systems/tree/main/01-CTMC">مخزن GitHub</a>.
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="models.js"></script>
+<script>
+{
+const M = window.FTS_MODELS || [];
+const byKey = Object.fromEntries(M.map(m => [m.key, m]));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const SERIES = ["#8fd3ff", "#ff5c8a", "#00a888", "#d28e05", "#9887ef", "#0aac23", "#e76624", "#338ced"];
+const GROUPS = [["basic", "پایه"], ["active", "افزونگی فعال"], ["standby", "آماده‌به‌کار"], ["mixed", "ترکیبی"]];
+const hasPlotly = typeof Plotly !== "undefined";
+const tex = (s, display) => { try { return katex.renderToString(s, {displayMode: !!display, throwOnError: false}); } catch (e) { return esc(s); } };
+const mathIn = el => { if (window.renderMathInElement) renderMathInElement(el, {delimiters: [{left: "$$", right: "$$", display: true}, {left: "$", right: "$", display: false}], throwOnError: false}); };
+
+// ------------------------------------------------------------ linear algebra
+const eye = n => Array.from({length: n}, (_, i) => Array.from({length: n}, (_, j) => +(i === j)));
+const mul = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));
+const vm = (v, A) => A[0].map((_, j) => v.reduce((s, x, i) => s + x * A[i][j], 0));
+function expm(A) {
+  const n = A.length, nrm = Math.max(0, ...A.map(r => r.reduce((s, x) => s + Math.abs(x), 0)));
+  const sq = nrm > 0.5 ? Math.ceil(Math.log2(nrm / 0.5)) : 0, f = 2 ** sq;
+  const X = A.map(r => r.map(x => x / f));
+  let E = eye(n), T = eye(n);
+  for (let k = 1; k <= 20; k++) { T = mul(T, X).map(r => r.map(x => x / k)); E = E.map((r, i) => r.map((x, j) => x + T[i][j])); }
+  for (let k = 0; k < sq; k++) E = mul(E, E);
+  return E;
+}
+function solve(A, b) {
+  const n = b.length, M2 = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M2[r][c]) > Math.abs(M2[p][c])) p = r;
+    [M2[c], M2[p]] = [M2[p], M2[c]];
+    if (Math.abs(M2[c][c]) < 1e-300) throw new Error("singular matrix");
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M2[r][c] / M2[c][c]; for (let k = c; k <= n; k++) M2[r][k] -= f * M2[c][k]; }
+  }
+  return M2.map((r, i) => r[n] / r[i]);
+}
+
+// ------------------------------------------------------------ CTMC analysis
+function transient(Q, p0, tmax, N) {
+  const dt = tmax / (N - 1), S = expm(Q.map(r => r.map(x => x * dt)));
+  const P = []; let p = p0.slice();
+  for (let k = 0; k < N; k++) { P.push(p); p = vm(p, S); }
+  return P;
+}
+function analyze(Q, up, tmax, N = 301) {
+  const n = Q.length, U = [...Array(n).keys()].filter(i => up[i]), D = [...Array(n).keys()].filter(i => !up[i]);
+  const p0 = Array(n).fill(0); p0[0] = 1;
+  const repairable = D.some(i => Q[i].some(x => x !== 0));
+  const t = Array.from({length: N}, (_, k) => k * tmax / (N - 1));
+  const P = transient(Q, p0, tmax, N);
+  const Qa = Q.map((r, i) => up[i] ? r.slice() : r.map(() => 0));
+  const sumUp = rows => rows.map(p => U.reduce((s, i) => s + p[i], 0));
+  const res = {t, P, up: sumUp(P), repairable, n};
+  res.R = repairable ? sumUp(transient(Qa, p0, tmax, N)) : res.up;
+  if (D.length) {
+    const x = solve(U.map(i => U.map(j => -Q[i][j])), U.map(() => 1));
+    res.mttf = U.reduce((s, i, k) => s + p0[i] * x[k], 0);
+    res.Rfun = (T, NN = 301) => sumUp(transient(Qa, p0, T, NN));
+  }
+  if (repairable) {
+    const A = Q[0].map((_, j) => Q.map(r => r[j])); A[n - 1] = Array(n).fill(1);
+    const b = Array(n).fill(0); b[n - 1] = 1;
+    const pi = solve(A, b);
+    res.pi = pi;
+    res.Ass = U.reduce((s, i) => s + pi[i], 0);
+    const f = U.reduce((s, i) => s + D.reduce((s2, j) => s2 + pi[i] * Q[i][j], 0), 0);
+    res.mut = res.Ass / f; res.mdt = (1 - res.Ass) / f;
+  }
+  return res;
+}
+const buildQ = (m, p) => {
+  const n = m.states.length, idx = Object.fromEntries(m.states.map((s, i) => [s.name, i]));
+  const Q = Array.from({length: n}, () => Array(n).fill(0));
+  m.edges.forEach((e, k) => { Q[idx[e.src]][idx[e.dst]] += m.rates[k](p); });
+  Q.forEach((r, i) => { r[i] = -r.reduce((s, x, j) => j === i ? s : s + x, 0); });
+  return Q;
+};
+
+// ------------------------------------------------------------ formatting
+const fnum = v => !isFinite(v) ? "∞" : Math.abs(v) >= 1e5 ? Math.round(v).toLocaleString("en-US") : Math.abs(v) >= 100 ? v.toLocaleString("en-US", {maximumFractionDigits: 1}) : v.toPrecision(4);
+const fq = v => v === 0 ? "0" : (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e4) ? v.toExponential(3) : (+v.toPrecision(4)).toString();
+const fA = v => v.toFixed(v > 0.9999 ? 8 : 6);
+
+// ------------------------------------------------------------ state diagram
+function drawDiagram(box, states, edges) {
+  const S = 100, r = 0.42, xs = states.map(s => s.x), ys = states.map(s => s.y);
+  const P0 = Object.fromEntries(states.map(s => [s.name, s]));
+  for (const e of edges) { const a = P0[e.src], b = P0[e.dst], h = 0.5 * e.bend; xs.push((a.x + b.x) / 2 - h * (b.y - a.y)); ys.push((a.y + b.y) / 2 + h * (b.x - a.x) + Math.sign(h) * 0.25); }
+  const x0 = Math.min(...xs) - 0.85, x1 = Math.max(...xs) + 0.85, y0 = Math.min(...ys) - 1.25, y1 = Math.max(...ys) + 1.05;
+  const W = (x1 - x0) * S, H = (y1 - y0) * S, X = x => (x - x0) * S, Y = y => (y1 - y) * S;
+  const pos = Object.fromEntries(states.map(s => [s.name, s]));
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="State transition diagram"><defs>` +
+    ["f", "r"].map(k => `<marker id="ah-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${k === "r" ? "#8fd3ff" : "#ffffff"}"/></marker>`).join("") + "</defs>";
+  const labels = [];
+  const downSet = new Set(states.filter(s => !s.up).map(s => s.name));
+  for (const e of edges) {
+    const a = pos[e.src], b = pos[e.dst];
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
+    const nx = -dy, ny = dx;
+    const cx = (a.x + b.x) / 2 + e.bend * nx, cy = (a.y + b.y) / 2 + e.bend * ny;
+    const u1 = [cx - a.x, cy - a.y], l1 = Math.hypot(...u1), u2 = [cx - b.x, cy - b.y], l2 = Math.hypot(...u2);
+    const sx = a.x + r * u1[0] / l1, sy = a.y + r * u1[1] / l1, ex = b.x + (r + 0.04) * u2[0] / l2, ey = b.y + (r + 0.04) * u2[1] / l2;
+    const rep = downSet.has(e.src) || dx < 0;
+    svg += `<path d="M${X(sx)},${Y(sy)} Q${X(cx)},${Y(cy)} ${X(ex)},${Y(ey)}" fill="none" stroke="${rep ? "#8fd3ff" : "#ffffff"}" stroke-width="2" marker-end="url(#ah-${rep ? "r" : "f"})"/>`;
+    const ax = (a.x + b.x) / 2 + 0.5 * e.bend * nx, ay = (a.y + b.y) / 2 + 0.5 * e.bend * ny;
+    const off = e.bend ? Math.sign(e.bend) * 0.2 : 0;
+    const lx = ax + (e.bend ? off * nx / L : 0), ly = ay + (e.bend ? off * ny / L : 0.2);
+    labels.push({x: X(lx) / W * 100, y: Y(ly) / H * 100, tex: e.tex, rep});
+  }
+  for (const s of states) {
+    svg += `<circle cx="${X(s.x)}" cy="${Y(s.y)}" r="${r * S}" fill="${s.up ? "#12395f" : "#4a1f3a"}" stroke="${s.up ? "#8fd3ff" : "#ff5c8a"}" stroke-width="3"/>`;
+    svg += `<text x="${X(s.x)}" y="${Y(s.y)}" text-anchor="middle" dominant-baseline="central" font-family="Hanken Grotesk, sans-serif" font-size="28" font-weight="700" fill="#fff">${esc(s.name)}</text>`;
+    if (s.desc) svg += `<text x="${X(s.x)}" y="${Y(s.y - r - 0.22)}" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-size="15" fill="#b9cbe0">${esc(s.desc)}</text>`;
+  }
+  box.innerHTML = `<div class="dg">` + svg + "</svg>" + labels.map(l => `<span class="lbl" style="left:${l.x}%;top:${l.y}%;color:${l.rep ? "#8fd3ff" : "#fff"}">${tex(l.tex)}</span>`).join("") + "</div>";
+}
+
+// ------------------------------------------------------------ plotting
+const LAYOUT = (xt, yt, extra = {}) => ({
+  margin: {l: 84, r: 14, t: 34, b: 46}, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+  font: {family: "Hanken Grotesk, sans-serif", color: "#b9cbe0", size: 13},
+  xaxis: {title: {text: xt}, gridcolor: "#24496f", zerolinecolor: "#24496f"},
+  yaxis: {title: {text: yt}, gridcolor: "#24496f", zerolinecolor: "#24496f", exponentformat: "none"},
+  legend: {orientation: "h", y: 1.02, yanchor: "bottom", x: 0}, hovermode: "x unified",
+  hoverlabel: {bgcolor: "#0f2f52", bordercolor: "#8fd3ff", font: {color: "#fff"}}, ...extra
+});
+const CFG = {displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d"]};
+const plot = (id, traces, layout) => { if (hasPlotly) Plotly.react($(id), traces, layout, CFG); else $(id).textContent = "Plotly could not be loaded."; };
+const line = (x, y, name, color, dash) => ({x, y, name, type: "scatter", mode: "lines", line: {color, width: dash ? 1.6 : 2.4, dash: dash || "solid"}, hovertemplate: "%{y:.6f}"});
+const kpis = (box, items) => { box.innerHTML = items.map(([k, v, pk]) => `<div class="kpi"><div class="v${pk ? " pk" : ""}">${esc(v)}</div><div class="k">${k}</div></div>`).join(""); mathIn(box); };
+const qTable = (Q, names) => `<table class="q"><tr><th></th>${names.map(n => `<th>${esc(n)}</th>`).join("")}</tr>` + Q.map((r, i) => `<tr><th>${esc(names[i])}</th>${r.map(v => `<td>${fq(v)}</td>`).join("")}</tr>`).join("") + "</table>";
+
+// ------------------------------------------------------------ examples view
+let cur = null;
+const vals = {};
+$("chips").innerHTML = GROUPS.map(([g, label]) => `<div class="grp"><b>${label}</b>${M.filter(m => m.strategy === g).map(m => `<button class="chip" data-k="${m.key}" aria-pressed="false">${esc(m.title.split(" - ")[0])}</button>`).join("")}</div>`).join("");
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) location.hash = b.dataset.k; });
+
+const sliderHTML = (p, id) => {
+  const pos = p.log ? 1000 * Math.log(p.default / p.lo) / Math.log(p.hi / p.lo) : 1000 * (p.default - p.lo) / (p.hi - p.lo);
+  return `<div class="row"><label for="${id}">${tex(p.tex)} ${p.unit ? `<span style="color:var(--soft);font-size:13px">[${esc(p.unit)}]</span>` : ""}</label>
+    <input type="range" id="${id}" min="0" max="1000" step="1" value="${Math.round(pos)}" data-pos="${Math.round(pos)}" data-def="${p.default}"><output id="${id}-o"></output><small>${esc(p.desc)}</small></div>`;
+};
+const readSlider = (p, el) => +el.value === +el.dataset.pos ? +el.dataset.def : sliderVal(p, +el.value);
+const sliderVal = (p, pos) => p.log ? p.lo * Math.pow(p.hi / p.lo, pos / 1000) : p.lo + (p.hi - p.lo) * pos / 1000;
+
+function selectExample(key) {
+  const m = byKey[key] || M[0]; cur = m;
+  document.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === m.key));
+  $("ex-title").textContent = m.title.replace(" - ", " · ");
+  $("ex-problem").textContent = m.problem;
+  $("ex-fa").textContent = m.fa; mathIn($("ex-fa"));
+  const tdef = m.repairable ? 100 : 3000;
+  $("ex-ctl").innerHTML = m.params.map(p => sliderHTML(p, `s-${m.key}-${p.key}`)).join("") +
+    `<div class="row"><label for="t-${m.key}">${tex("t_{\\max}")} <span style="color:var(--soft);font-size:13px">[h]</span></label><input type="number" id="t-${m.key}" value="${tdef}" min="1" step="any"><span></span></div>`;
+  m.params.forEach(p => $(`s-${m.key}-${p.key}`).addEventListener("input", updateExample));
+  $(`t-${m.key}`).addEventListener("input", updateExample);
+  $("q-sym").innerHTML = tex("\\mathbf{Q}=" + m.Qtex, true) + `<div class="note ltr">order: ${m.states.map(s => esc(s.name)).join(", ")}</div>`;
+  const cl = [];
+  if (m.R_tex) cl.push(tex("R(t)=" + m.R_tex, true));
+  if (m.A_tex) cl.push(tex("A(t)=" + m.A_tex, true));
+  cl.push(tex("\\mathrm{MTTF}=" + m.mttf_tex, true));
+  if (m.Ass_tex) cl.push(tex("A_{ss}=" + m.Ass_tex, true));
+  $("closed").innerHTML = cl.join("");
+  $("p3-box").hidden = !m.repairable;
+  $("p1-title").innerHTML = m.repairable ? "دسترس‌پذیری لحظه‌ای " + tex("A(t)") : "قابلیت اطمینان " + tex("R(t)");
+  drawDiagram($("ex-diag"), m.states, m.edges);
+  updateExample();
+}
+
+function updateExample() {
+  const m = cur; if (!m) return;
+  const p = {};
+  m.params.forEach(q => { const v = readSlider(q, $(`s-${m.key}-${q.key}`)); p[q.key] = v; $(`s-${m.key}-${q.key}-o`).textContent = q.log || v < 0.01 ? v.toExponential(2) : v.toFixed(3); });
+  const tmax = Math.max(1, +$(`t-${m.key}`).value || 1);
+  const Q = buildQ(m, p), up = m.states.map(s => s.up);
+  let r; try { r = analyze(Q, up, tmax); } catch (err) { $("ex-kpis").textContent = "Error: " + err.message; return; }
+  $("q-num").innerHTML = qTable(Q, m.states.map(s => s.name));
+  const items = [["MTTF — میانگین زمان تا اولین خرابی", fnum(r.mttf) + " h", true]];
+  if (r.repairable) {
+    items.push(["$A_{ss}$ — دسترس‌پذیری ماندگار", fA(r.Ass)], ["MUT / MDT", fnum(r.mut) + " / " + fnum(r.mdt) + " h"], ["زمان خرابی در سال", fnum((1 - r.Ass) * 8760) + " h"]);
+  } else {
+    const n = r.t.length - 1;
+    items.push([`$R(t_{\\max})$ در ${fnum(tmax)} ساعت`, r.R[n].toFixed(6)], ["یک واحد منفرد در همین زمان", Math.exp(-p.lam * tmax).toFixed(6)], ["MTTF نسبت به یک واحد", (r.mttf * p.lam).toFixed(3) + "×"]);
+  }
+  kpis($("ex-kpis"), items);
+  if (r.repairable) {
+    plot("p1", [line(r.t, r.up, "A(t)", SERIES[0]), line([0, tmax], [r.Ass, r.Ass], "A_ss", "#b9cbe0", "dash")], LAYOUT("t (hours)", "A(t)", {yaxis: {gridcolor: "#24496f", tickformat: ".6f", title: {text: "A(t)"}}}));
+    const T = 3 * r.mttf, Rr = r.Rfun(T), tt = Rr.map((_, k) => k * T / (Rr.length - 1));
+    plot("p3", [line(tt, Rr, "R(t)", SERIES[1])], LAYOUT("t (hours)", "R(t)", {showlegend: false}));
+  } else {
+    plot("p1", [line(r.t, r.R, "system", SERIES[0]), line(r.t, r.t.map(x => Math.exp(-p.lam * x)), "single unit", "#b9cbe0", "dash")], LAYOUT("t (hours)", "R(t)", {yaxis: {range: [0, 1.02], gridcolor: "#24496f", title: {text: "R(t)"}}}));
+  }
+  plot("p2", m.states.map((s, i) => line(r.t, r.P.map(q => q[i]), "p_" + s.name + "(t)", SERIES[i % SERIES.length], s.up ? null : "dash")), LAYOUT("t (hours)", "probability"));
+}
+
+// ------------------------------------------------------------ compare view
+const CMP = [
+  {k: "lam", tex: "\\lambda", unit: "1/h", lo: 1e-4, hi: 1e-2, log: true, default: 1e-3, desc: "failure rate of an active unit"},
+  {k: "c", tex: "c", unit: "", lo: 0.5, hi: 1, log: false, default: 0.95, desc: "coverage of switch-over"},
+  {k: "ratio", tex: "\\lambda_s/\\lambda", unit: "", lo: 0, hi: 1, log: false, default: 0.2, desc: "how warm the spare is (0 = cold, 1 = hot)"},
+];
+$("cmp-ctl").innerHTML = CMP.map(p => sliderHTML(p, "cmp-" + p.k)).join("");
+CMP.forEach(p => $("cmp-" + p.k).addEventListener("input", updateCompare));
+function updateCompare() {
+  const v = {}; CMP.forEach(p => { v[p.k] = readSlider(p, $("cmp-" + p.k)); $("cmp-" + p.k + "-o").textContent = p.log ? v[p.k].toExponential(2) : v[p.k].toFixed(3); });
+  const par = {lam: v.lam, c: v.c, lam_s: v.ratio * v.lam, mu: 0.1}, tmax = 3 / v.lam;
+  const cases = [["TMR, 3 units", "ex3"], ["Hot parallel, 2 units", "ex2"], ["Warm standby, 2 units", "ex6"], ["Cold standby, 2 units", "ex5"], ["2 active + warm spare, 3 units", "ex8"]];
+  const t = Array.from({length: 301}, (_, k) => k * tmax / 300);
+  const traces = [line(t, t.map(x => Math.exp(-v.lam * x)), "Simplex", "#b9cbe0", "dash")], rows = [["Simplex", 1 / v.lam, "#b9cbe0"]];
+  cases.forEach(([name, key], i) => {
+    const m = byKey[key], r = analyze(buildQ(m, par), m.states.map(s => s.up), tmax);
+    traces.push(line(r.t, r.R, name, SERIES[i + 1])); rows.push([name, r.mttf, SERIES[i + 1]]);
+  });
+  plot("cmp-plot", traces, LAYOUT("t (hours)", "R(t)", {yaxis: {range: [0, 1.02], gridcolor: "#24496f", title: {text: "R(t)"}}}));
+  const mx = Math.max(...rows.map(r => r[1]));
+  $("cmp-bars").innerHTML = `<div class="note" style="direction:rtl">MTTF (ساعت)</div>` + rows.map(([n, val, col]) => `<div class="bar"><span>${esc(n)}</span><div class="t" style="width:${Math.max(8, 100 * val / mx)}%;background:${col}">${fnum(val)}</div></div>`).join("");
+}
+
+// ------------------------------------------------------------ custom view
+function updateCustom() {
+  $("cerr").textContent = "";
+  try {
+    const Q = $("cq").value.trim().split(/\n+/).filter(s => s.trim()).map(r => r.split(/[,;\s]+/).filter(Boolean).map(Number));
+    const n = Q.length;
+    if (!n || Q.some(r => r.length !== n || r.some(x => !isFinite(x)))) throw new Error("Q must be a square matrix of numbers.");
+    Q.forEach((r, i) => { if (Math.abs(r.reduce((a, b) => a + b, 0)) > 1e-9 * (1 + Math.max(...r.map(Math.abs)))) throw new Error(`Row ${i} does not sum to zero.`); r.forEach((x, j) => { if (i !== j && x < 0) throw new Error(`Negative off-diagonal rate at (${i},${j}).`); }); });
+    const upIdx = $("cup").value.split(/[,\s]+/).filter(Boolean).map(Number);
+    const up = Q.map((_, i) => upIdx.includes(i));
+    if (!up[0]) throw new Error("State 0 (the initial state) must be an up state.");
+    const tmax = Math.max(1, +$("ct").value || 1);
+    const R0 = 1.25 + 0.25 * n;
+    const states = Q.map((_, i) => ({name: String(i), up: up[i], desc: "", x: n <= 3 ? 2 * i : R0 * Math.cos(Math.PI - 2 * Math.PI * i / n), y: n <= 3 ? 0 : R0 * Math.sin(Math.PI - 2 * Math.PI * i / n)}));
+    const edges = [];
+    Q.forEach((r, i) => r.forEach((x, j) => { if (i !== j && x > 0) edges.push({src: String(i), dst: String(j), tex: fq(x), bend: Q[j][i] > 0 ? 0.25 : (n <= 3 && Math.abs(i - j) > 1 ? 0.45 : 0)}); }));
+    drawDiagram($("c-diag"), states, edges);
+    const r = analyze(Q, up, tmax);
+    const items = [];
+    if (r.mttf !== undefined) items.push(["MTTF", fnum(r.mttf) + " h", true]);
+    if (r.repairable) items.push(["$A_{ss}$", fA(r.Ass)], ["MUT / MDT", fnum(r.mut) + " / " + fnum(r.mdt) + " h"]);
+    items.push([`P(up) در ${fnum(tmax)} ساعت`, r.up[r.up.length - 1].toFixed(6)]);
+    kpis($("c-kpis"), items);
+    plot("c-plot", [...Q.map((_, i) => line(r.t, r.P.map(q => q[i]), "p_" + i + "(t)", SERIES[i % SERIES.length])), line(r.t, r.up, "P(up)", "#ffffff", "dot")], LAYOUT("t (hours)", "probability"));
+  } catch (err) { $("cerr").textContent = err.message; }
+}
+["cq", "cup", "ct"].forEach(id => $(id).addEventListener("input", updateCustom));
+
+// ------------------------------------------------------------ routing
+function route() {
+  const h = location.hash.slice(1) || "ex1";
+  const view = h === "compare" ? "compare" : h === "custom" ? "custom" : "ex";
+  ["ex", "compare", "custom"].forEach(v => { $("view-" + v).hidden = v !== view; $("nav-" + v).toggleAttribute("aria-current", v === view); if (v === view) $("nav-" + v).setAttribute("aria-current", "page"); });
+  if (view === "ex") { if (!cur || cur.key !== h) selectExample(byKey[h] ? h : "ex1"); else updateExample(); }
+  if (view === "compare") updateCompare();
+  if (view === "custom") updateCustom();
+  if (hasPlotly) setTimeout(() => document.querySelectorAll("#view-" + view + " .pl").forEach(el => { if (el.data) Plotly.Plots.resize(el); }), 30);
+}
+window.addEventListener("hashchange", route);
+mathIn(document.body);
+route();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
